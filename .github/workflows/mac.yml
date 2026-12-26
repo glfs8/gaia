@@ -1,0 +1,36 @@
+name: Compilar para Mac
+on: [push, workflow_dispatch]
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        run: |
+          cmake -B build -G Xcode -DCOMPILAR_TESTES=ON "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+          cmake --build build --config Release
+      - name: Testes de audio
+        run: |
+          "$(find build -name GaiaTestes -type f -path '*Release*' | head -1)"
+      - name: Assinar e criar instalador
+        run: |
+          OUT=build/Gaia_artefacts/Release
+          codesign --force --deep -s - "$OUT/VST3/Gaia.vst3"
+          codesign --force --deep -s - "$OUT/AU/Gaia.component"
+          VERSAO="0.1.${{ github.run_number }}" ./instalador/criar-pkg.sh "$OUT" "Install Gaia.pkg"
+      - name: Testar a instalacao
+        run: |
+          P=~/Library/Audio/Plug-Ins
+          for vez in 1 2; do
+            rm -rf "$P/VST3/Gaia.vst3" "$P/Components/Gaia.component"
+            installer -pkg "Install Gaia.pkg" -target CurrentUserHomeDirectory
+            codesign --verify --deep --strict "$P/VST3/Gaia.vst3"
+            codesign --verify --deep --strict "$P/Components/Gaia.component"
+          done
+          ls -ld "$P/VST3/Gaia.vst3" "$P/Components/Gaia.component"
+          killall -9 AudioComponentRegistrar || true
+          auval -v aufx Gaia Gfar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Install-Gaia
+          path: Install Gaia.pkg
