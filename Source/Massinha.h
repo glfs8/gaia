@@ -9,13 +9,15 @@ struct Quadro
 {
     juce::uint8* base = nullptr; int stride = 0; juce::Rectangle<int> clip; // em pixels do quadro
     void cola (const juce::Image&, float x, float y, float w, float h, float alpha) const;
+    struct Parada { juce::Colour cor; float alfa; };
+    void degrade (float y0, float y1, const Parada (&)[3]) const; // vertical, em unidades do pedal
 };
 using Folha = std::unordered_map<std::string, Peca>;
 
 struct Paleta // uma cor inteira, pronta pra desenhar
 {
-    std::shared_ptr<const Folha> knobs, pecas, cor, borda, botoes;
-    juce::Image painel;                  // 1760 x 1340
+    std::shared_ptr<const Folha> chapas, knobs, cor, botoes, pecas, seis; // seis: knobs de seis cores, so quando usados
+    juce::Image painel[2];               // gaveta fechada e aberta
     int index = 0;
     const Peca& operator[] (const std::string&) const;
 };
@@ -24,9 +26,9 @@ struct Paleta // uma cor inteira, pronta pra desenhar
 class Massinha
 {
 public:
-    std::shared_ptr<const Paleta> carrega (int index); // demora ate 1 s; chamar fora da thread de mensagens
+    std::shared_ptr<const Paleta> carrega (int index, bool seisCores); // demora ate 1 s; chamar fora da thread de mensagens
 private:
-    std::shared_ptr<const Folha> folha (const juce::String& arquivo, const juce::String& grupo, juce::Image* inteira = nullptr);
+    std::shared_ptr<const Folha> folha (const juce::String& arquivo, const juce::String& grupo);
     juce::CriticalSection lock;
     std::map<juce::String, std::weak_ptr<const Folha>> vivas;
     std::map<int, std::weak_ptr<const Paleta>> prontas;

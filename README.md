@@ -18,9 +18,11 @@ Eco de fita VST3 e AU para Mac, em massinha, inspirado no comportamento do Dynac
 - **stereo**: mono, wide, ping, spread.
 - **Montanhas**: cada uma liga uma cabeça. A 22 cm/s são 76, 228 e 380 ms.
 - **reverb**: liga as seis leituras. **fast**: dobra a velocidade da fita. **sync**: o echo 2 cai na divisão escolhida, no andamento da música.
+- **Tempo**: com o sync desligado, arraste a última tecla. O echo 2 vai de 60 a 1200 ms e as outras cabeças acompanham.
 - **echo**: desligado, para de gravar na fita e a cauda morre sozinha.
 - **Placa no céu**: abre os presets. Ficam em `~/Library/Application Support/Gaia/presets.json` e valem para todos os projetos.
-- **Logo** ou botão direito: cor, compassos do gravador, tamanho da janela, desligar o gravador.
+- **+more**: abre a gaveta com o gravador, as 8 cores e as skins dos knobs e dos pontinhos. Cada projeto lembra a sua.
+- **Logo** ou botão direito: compassos do gravador, tamanho da janela, desligar o gravador.
 
 Arraste um knob para mudar, com Shift para ajuste fino. Dois cliques voltam ao começo.
 

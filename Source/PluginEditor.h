@@ -10,11 +10,12 @@ struct GaiaLook : juce::LookAndFeel_V4
     juce::Typeface::Ptr face;
 };
 
-// O pedal inteiro. Desenha num quadro de 1760 x 1340, so nas partes que mudaram, a 12 poses por segundo.
+// O pedal inteiro. Desenha num quadro com o dobro do tamanho, so nas partes que mudaram, a 12 poses por segundo.
 class Pedal : public juce::Component, private juce::Timer
 {
 public:
-    static constexpr int W = 880, H = 670;
+    static constexpr int W = 880, FECHADO = 610, ABERTO = 758;
+    int height() const { return drawer ? ABERTO : FECHADO; }
     explicit Pedal (GaiaProcessor&);
     ~Pedal() override;
     void paint (juce::Graphics&) override;
@@ -31,10 +32,11 @@ public:
     void openBoard (bool);
     juce::File writeTake();
     std::function<void (float)> onZoom;
+    std::function<void()> onHeight;           // a gaveta abriu ou fechou
 
 private:
     struct Snap { float k[5]; int stereo; bool h[3], rev, fast, sync, on; int beat; };
-    enum class Hit { none, hill, prev, sign, next, board, head, slot, knob, stereo, key, play, take, drag, wave, echo, logo };
+    enum class Hit { none, hill, prev, sign, next, board, head, slot, knob, stereo, key, play, take, drag, wave, echo, logo, time, tab, bars, color, knobs, dots };
     struct Target { Hit hit = Hit::none; int i = 0; };
     using G = juce::Graphics;
     using C = juce::Colour;
@@ -51,8 +53,13 @@ private:
     juce::Font fit (const juce::String&, float px, float max) const;
     void put (G&, const juce::Path&, C, float w) const;
     void sText (G&, const juce::String&, float x, float y, float k, float max, C, float dx = 0, float dy = 0, float w = .61f) const;
-    void arc (G&, const juce::String&, float cx, float cy, float r, bool bottom) const;
-    void styled (G&, const std::vector<juce::Path>&, float q) const;
+    void flat (G&, const juce::String&, float x, float y, float size, float max, C, float shadow = .45f) const;
+    void tecla (G&, const juce::String&, float x, float y, float k, bool on, float a = 1);
+    void marcas (G&, int knob);
+    void drawTab (G&), drawDrawer (G&), hz (G&);
+    int t2() const { return juce::roundToInt (228 * 22 / proc.speed()); } // ms do echo 2 agora
+    void setDrawer (bool);
+    void sujar();
     Quadro quadro;               // ativo so quando nao ha transformacao em cima do quadro
     bool direto = false;
     struct Girado { explicit Girado (bool& b) : ref (b), old (b) { b = false; } ~Girado() { ref = old; } bool& ref; bool old; };
@@ -61,6 +68,7 @@ private:
     struct Pronta { juce::String key; juce::Image img; };  // pedaco com texto, refeito so quando muda
     void pronta (Pronta&, const juce::String& key, juce::Rectangle<int>, const std::function<void (G&)>&);
     Pronta placa[3], aviso;
+    juce::Image nuvem[4]; int nuvemKey = -1;     // ja no tamanho que o tone pede
     void drawSign (G&, int b), drawBoard (G&);
     void drawStrip (G&), drawLogo (G&), drawKeys (G&), drawEcho (G&), drawKnob (G&, int);
     void twoTone (G&, const juce::String&, float x, float y, float k, float max, bool on) const;
@@ -90,11 +98,11 @@ private:
     juce::SharedResourcePointer<Massinha> massinha;
     std::shared_ptr<const Paleta> pal;
     int wanted = -1;
-    juce::Image frame, inner;
+    juce::Image frame, vidro;
     std::unique_ptr<juce::TextEditor> namer;
 
     Snap s {};
-    float seen[6] {};
+    float seen[7] {}, tka[6] {};
     bool first = true;
     int tick = -1, held = 0, naming = -1;
     juce::uint32 heldUntil = 0;
@@ -102,8 +110,8 @@ private:
     juce::String note;
     float boardY = 0, swing = 0, night = 0, horn = 0, energy[6] {};
     double lastP = 0;
-    bool boardOpen = false, down = false;
-    juce::String keyLogo, keyKeys, keyEcho, keyStrip, keyKnob[6];
+    bool boardOpen = false, down = false, drawer = false;
+    juce::String keyLogo, keyKeys, keyEcho, keyStrip, keyTab, keyDrawer, keyKnob[6];
 
     Target grabbed;
     juce::Point<float> last;
@@ -119,9 +127,10 @@ class GaiaEditor : public juce::AudioProcessorEditor
 {
 public:
     explicit GaiaEditor (GaiaProcessor&);
-    void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff22160f)); }
+    void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff0f161c)); }
     void resized() override;
     Pedal pedal;
+    void fit (int width);
 private:
     GaiaProcessor& proc;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GaiaEditor)

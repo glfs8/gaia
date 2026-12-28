@@ -17,7 +17,7 @@ jobs:
           OUT=build/Gaia_artefacts/Release
           codesign --force --deep -s - "$OUT/VST3/Gaia.vst3"
           codesign --force --deep -s - "$OUT/AU/Gaia.component"
-          VERSAO="0.1.${{ github.run_number }}" ./instalador/criar-pkg.sh "$OUT" "Install Gaia.pkg"
+          VERSAO="0.2.${{ github.run_number }}" ./instalador/criar-pkg.sh "$OUT" "Install Gaia.pkg"
       - name: Testar a instalacao
         run: |
           P=~/Library/Audio/Plug-Ins
@@ -26,10 +26,13 @@ jobs:
             installer -pkg "Install Gaia.pkg" -target CurrentUserHomeDirectory
             codesign --verify --deep --strict "$P/VST3/Gaia.vst3"
             codesign --verify --deep --strict "$P/Components/Gaia.component"
+            test "$(ls "$P/VST3/Gaia.vst3/Contents/Resources/"*.webp | wc -l)" -eq 34
+            test "$(ls "$P/Components/Gaia.component/Contents/Resources/"*.webp | wc -l)" -eq 34
           done
           ls -ld "$P/VST3/Gaia.vst3" "$P/Components/Gaia.component"
           killall -9 AudioComponentRegistrar || true
           auval -v aufx Gaia Gfar
+          ls -l "Install Gaia.pkg"
       - uses: actions/upload-artifact@v4
         with:
           name: Install-Gaia

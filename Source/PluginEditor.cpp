@@ -4,42 +4,37 @@
 using juce::Colour; using juce::Path; using juce::String; using juce::Graphics;
 
 //============================================================================== paletas e medidas do prototipo
-struct Cores { const char* nome; juce::uint32 painel, ceu, destaque, letra, lado; };
-static const Cores PAL[8] = {
-    { "Barro",      0xffd9704a, 0xfff2d9a0, 0xfff0ad22, 0xfffff3d2, 0xff6b2f14 },
-    { "Mata",       0xff7f9a4f, 0xfff4e3ae, 0xfff0c04a, 0xfffff5d0, 0xff2f3d18 },
-    { "Serra fria", 0xff5f8da3, 0xfff3dfc2, 0xfff0c98a, 0xfffff6e2, 0xff1f3a4a },
-    { "Sao Joao",   0xff43508a, 0xfff2b272, 0xfff2c24a, 0xffffeec2, 0xff1a1f45 },
-    { "Menta",      0xffa9cfae, 0xfff8ecd0, 0xfff3c65a, 0xff17474e, 0xff6fa58a },
-    { "Goiaba",     0xffe58f92, 0xfffbe8cb, 0xfff7d27a, 0xff5e1424, 0xffb9606a },
-    { "Caju",       0xffeaa63a, 0xffcfe6dc, 0xfffbe3a8, 0xff4a1c0c, 0xffb87420 },
-    { "Carvao",     0xff554b48, 0xffead9bf, 0xffefc05a, 0xfffff0d0, 0xff1c1615 } };
-static String nomePaleta (int i)
-{
-    if (i == 3) return String::fromUTF8 ("S\xc3\xa3o Jo\xc3\xa3o");
-    if (i == 7) return String::fromUTF8 ("Carv\xc3\xa3o");
-    return PAL[i].nome;
-}
-static constexpr float KX[6] = { 112, 244, 376, 508, 640, 772 }, KY = 423, KEYX[4] = { 344, 420, 496, 572 }, KEYY = 543, KEYS = .77f;
-static constexpr float LOGO[3] = { 136, 577, .66f }, ECHO[3] = { 772, 562, .52f }, STRIP[3] = { 458, 591, .77f };
+struct Cores { juce::uint32 modulo, ponteiro, claro, ceu[3], onda, destaque; };
+static const Cores PAL[8] = { // Barro, Mata, Serra fria, Sao Joao, Menta, Goiaba, Caju, Carvao
+    { 0xff96533a, 0xfff3c869, 0xffffdc93, { 0xffa8706a, 0xffcf9f84, 0xffefd3a8 }, 0xfff2d9a0, 0xfff0ad22 },
+    { 0xff5f7040, 0xfff2b064, 0xffffd08f, { 0xff6f9a90, 0xffa9bf9c, 0xffecdca8 }, 0xfff4e3ae, 0xfff0c04a },
+    { 0xff4c6474, 0xfff2a469, 0xffffc592, { 0xff5d83a0, 0xff8fa6b0, 0xffecd3b4 }, 0xfff3dfc2, 0xfff0c98a },
+    { 0xff434d80, 0xfff5bd62, 0xffffd891, { 0xff4a4f8c, 0xffa3708c, 0xfff0b27a }, 0xfff2b272, 0xfff2c24a },
+    { 0xff4f7d6c, 0xfff59a7c, 0xffffc0a8, { 0xff6fb0a8, 0xffb0d0b8, 0xfff3e6c8 }, 0xfff8ecd0, 0xfff3c65a },
+    { 0xff9a5560, 0xfff7cd80, 0xffffe0a8, { 0xffa8627c, 0xffd99a94, 0xfff6dcc0 }, 0xfffbe8cb, 0xfff7d27a },
+    { 0xff96682c, 0xffffb98c, 0xffffd5b8, { 0xff5fa0a0, 0xffa9cbb8, 0xffe9dcae }, 0xffcfe6dc, 0xfffbe3a8 },
+    { 0xff4a4543, 0xfff0a468, 0xffffc896, { 0xff5b5a66, 0xff9a8c88, 0xffe2cdb0 }, 0xffead9bf, 0xffefc05a } };
+static constexpr float KX[6] = { 112, 243, 374, 505, 636, 767 }, KY = 362, KEYX[4] = { 330, 422, 514, 606 }, KEYY = 508;
+static constexpr float LOGO[3] = { 132, 508, .62f }, ECHO[3] = { 772, 494, .5f }, STRIP[3] = { 366, 615, .92f }, SKY = 680, BARX = 650, BARY = 615;
+static const char* const DOTS[5] = { "on touch", "subtle", "line", "dance", "none" };
 static constexpr float WX = -167, WW = 232, TS = 26, X0 = 88, DX = 118, UC = 22 * .076f;
 struct Hill { float x, w, h, t; bool big; int i; };
 static const Hill HILL[6] = { { 206, 176, 146, 104, true, 0 }, { 324, 112, 78, 172, false, 0 }, { 442, 196, 180, 70, true, 1 },
                               { 560, 112, 78, 172, false, 1 }, { 678, 184, 172, 78, true, 2 }, { 796, 112, 78, 172, false, 2 } };
-static const juce::Rectangle<int> WIN (28, 32, 824, 258);
+static const juce::Rectangle<int> WIN (30, 30, 820, 248);
 static constexpr float SLOTY[3] = { 116, 157, 198 };
 static float slotX (int i) { return 143.0f + 198.0f * (float) (i % 4); }
 static float slotY (int i) { return SLOTY[i / 4]; }
 
 static Colour mixc (Colour a, Colour b, float t) { return a.interpolatedWith (b, t); }
-static float lum (Colour c) { return c.getFloatRed() * .3f + c.getFloatGreen() * .6f + c.getFloatBlue() * .1f; }
-static const Colour CREAM (0xfff6e7c4), WHITE (0xfffffaf0), RED (0xffc9402a), INK (0xff1d1410), BROWN (0xff2d1109);
+static const Colour CREAM (0xfff6e7c4), WHITE (0xfffffaf0), RED (0xffc9402a), INK (0xff1d1410), BROWN (0xff2d1109), CLARO (0xfff6f0e2), TINTA (0xff263039);
+static const juce::uint32 SEIS[6] = { 0xffd9a441, 0xff8a9c5a, 0xffc25f49, 0xff7fa3ae, 0xffb3a48f, 0xff8a759f };
 static std::string num (const char* a, int i, int j = -1) { auto r = a + std::to_string (i); return j < 0 ? r : r + std::to_string (j); }
 static float roundStep (float v, float n) { return std::round (v * n) / n; }
 
 GaiaLook::GaiaLook() : face (juce::Typeface::createSystemTypefaceFor (BinaryData::SnigletRegular_ttf, BinaryData::SnigletRegular_ttfSize))
 {
-    setColour (juce::PopupMenu::backgroundColourId, Colour (0xff2c2320));
+    setColour (juce::PopupMenu::backgroundColourId, Colour (0xff1f2a33));
     setColour (juce::PopupMenu::textColourId, CREAM);
     setColour (juce::PopupMenu::headerTextColourId, CREAM.withAlpha (.7f));
     setColour (juce::PopupMenu::highlightedBackgroundColourId, RED);
@@ -75,52 +70,24 @@ void Pedal::twoTone (Graphics& g, const String& t, float x, float y, float k, fl
     if (on) { sText (g, t, x, yy, k, max, Colour (50, 8, 2).withAlpha (.55f), .6f, 1.2f, w); sText (g, t, x, yy, k, max, Colour (0xfffff3d2), 0, 0, w); }
     else    { sText (g, t, x, yy, k, max, juce::Colours::white.withAlpha (.7f), .5f, 1, w); sText (g, t, x, yy, k, max, Colour (0xff3a2218), 0, 0, w); }
 }
-// letra em relevo: todas as letras de uma camada antes da proxima
-void Pedal::styled (Graphics& g, const std::vector<Path>& ps, float q) const
+void Pedal::flat (Graphics& g, const String& t, float x, float y, float size, float max, Colour c, float shadow) const
 {
-    const Colour face (PAL[pal->index].letra), side (PAL[pal->index].lado);
-    const auto all = [&] (Colour c, float x, float y, float w)
-    {
-        for (auto p : ps) { p.applyTransform (juce::AffineTransform::translation (x * q, y * q)); put (g, p, c, w * q); }
-    };
-    constexpr float h = 1.2f, w = .61f; const float sh = lum (face) < .5f ? .4f : 1.0f; const Colour dark (25, 8, 4);
-    all (dark.withAlpha (.13f * sh), h * 2.6f, h * 2.6f * 1.3f, w + 1.6f);
-    all (dark.withAlpha (.2f * sh), h * 2, h * 2 * 1.3f, w + .9f);
-    all (dark.withAlpha (.3f * sh), h * 1.45f, h * 1.45f * 1.3f, w + .4f);
-    for (int i = 3; i > 0; --i) all (i > 1 ? mixc (side, juce::Colours::black, .25f) : side, h * .85f * (float) i / 3, h * 1.2f * (float) i / 3, w);
-    all (mixc (face, juce::Colours::white, .6f), -.35f, -.5f, w);
-    all (face, 0, 0, w);
-}
-void Pedal::arc (Graphics& g, const String& t, float cx, float cy, float r, bool bottom) const
-{
-    const float gap = bottom ? .9f : 1.5f, mid = bottom ? r - 7 : r + 7;
-    const auto f = fit (t, TS, mid * (bottom ? 1.35f : 1.62f) - gap * (float) t.length());
-    std::vector<float> w; float tot = 0;
-    for (int i = 0; i < t.length(); ++i) { w.push_back (juce::GlyphArrangement::getStringWidth (f, t.substring (i, i + 1)) + gap); tot += w.back(); }
-    std::vector<Path> ps; float p = -tot / 2;
-    for (int i = 0; i < t.length(); ++i)
-    {
-        const float an = (p + w[(size_t) i] / 2) / mid * (bottom ? -1.0f : 1.0f); p += w[(size_t) i];
-        auto q = glyphs (f, t.substring (i, i + 1), 0, bottom ? r : -r);
-        q.applyTransform (juce::AffineTransform::rotation (an).translated (cx, cy)); ps.push_back (q);
-    }
-    styled (g, ps, TS / 27);
+    const auto f = fit (t, size, max);
+    if (shadow > 0) put (g, glyphs (f, t, x + .4f, y + 1.3f), Colour (10, 18, 26).withAlpha (shadow), .35f);
+    put (g, glyphs (f, t, x, y), c, .35f);
 }
 
 //============================================================================== montagem
 Pedal::Pedal (GaiaProcessor& p) : proc (p)
 {
     setLookAndFeel (&look);
-    frame  = juce::Image (juce::Image::ARGB, W * 2, H * 2, true, juce::SoftwareImageType());
-    { Graphics g (frame); g.fillAll (Colour (0xff22160f)); }
+    frame  = juce::Image (juce::Image::ARGB, W * 2, ABERTO * 2, true, juce::SoftwareImageType());
+    { Graphics g (frame); g.fillAll (Colour (0xff0f161c)); }
 
-    // sombra de dentro da janela
+    // vidro: sombra de dentro, brilho em cima e reflexo na diagonal
     const int w = WIN.getWidth() * 2, h = WIN.getHeight() * 2, pad = 80, bw = w + 2 * pad, bh = h + 2 * pad;
     juce::Image m (juce::Image::SingleChannel, bw, bh, true, juce::SoftwareImageType());
-    {
-        Graphics g (m); g.setColour (juce::Colours::white);
-        g.drawRoundedRectangle ((float) pad + (23.0f - 28) * 2 + 18, (float) pad + (27.0f - 32) * 2 + 22, 834 * 2, 262 * 2, 40, 28);
-    }
+    { Graphics g (m); g.setColour (juce::Colours::white); g.drawRoundedRectangle ((float) pad - 14 + 8, (float) pad - 14 + 16, 834 * 2, 262 * 2, 48, 28); }
     std::vector<float> a ((size_t) (bw * bh)), b (a.size());
     { const juce::Image::BitmapData d (m, juce::Image::BitmapData::readOnly);
       for (int y = 0; y < bh; ++y) for (int x = 0; x < bw; ++x) a[(size_t) (y * bw + x)] = *d.getPixelPointer (x, y) / 255.0f; }
@@ -132,13 +99,22 @@ Pedal::Pedal (GaiaProcessor& p) : proc (p)
             for (int i = -r; i < n; ++i) { if (i + r < n) acc += s[id (i + r)]; if (i - r - 1 >= 0) acc -= s[id (i - r - 1)]; if (i >= 0) d[id (i)] = acc / (float) (2 * r + 1); }
         }
     };
-    for (int k = 0; k < 3; ++k) { box (a, b, bw, bh, 1, bw, 21); box (b, a, bh, bw, bw, 1, 21); }
-    inner = juce::Image (juce::Image::ARGB, w, h, true, juce::SoftwareImageType());
-    { juce::Image::BitmapData d (inner, juce::Image::BitmapData::writeOnly);
+    for (int k = 0; k < 3; ++k) { box (a, b, bw, bh, 1, bw, 19); box (b, a, bh, bw, bw, 1, 19); }
+    vidro = juce::Image (juce::Image::ARGB, w, h, true, juce::SoftwareImageType());
+    { juce::Image::BitmapData d (vidro, juce::Image::BitmapData::writeOnly);
       for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x)
-          d.setPixelColour (x, y, Colour (30, 10, 4).withAlpha (juce::jlimit (0.0f, 1.0f, a[(size_t) ((y + pad) * bw + x + pad)]) * .75f)); }
+          d.setPixelColour (x, y, Colour (8, 14, 22).withAlpha (juce::jlimit (0.0f, 1.0f, a[(size_t) ((y + pad) * bw + x + pad)]) * .85f)); }
+    {
+        Graphics g (vidro); g.addTransform (juce::AffineTransform::translation (-30, -30).scaled (2)); const auto br = juce::Colours::white, es = Colour (10, 20, 34);
+        g.setGradientFill (juce::ColourGradient::vertical (br.withAlpha (.2f), 30, br.withAlpha (0.0f), 120)); g.fillRect (30, 30, 820, 90);
+        g.setGradientFill (juce::ColourGradient::vertical (es.withAlpha (0.0f), 200, es.withAlpha (.34f), 278)); g.fillRect (30, 200, 820, 78);
+        g.setGradientFill (juce::ColourGradient::vertical (br.withAlpha (.2f), 30, br.withAlpha (0.0f), 241));
+        for (auto [p, q] : { std::pair (.5f, .68f), std::pair (.72f, .76f) })
+        { Path f; f.startNewSubPath (454 + 396 * p, 30); f.lineTo (454 + 396 * q, 30); f.lineTo (454 + 396 * (q - .42f), 278); f.lineTo (454 + 396 * (p - .42f), 278); f.closeSubPath(); g.fillPath (f); }
+    }
 
     night = proc.get ("echo") > .5f ? 0.0f : 1.0f;
+    drawer = prop ("drawer", 0) != 0;
     setPalette (prop ("palette", 2));
     startTimerHz (30);
 }
@@ -147,22 +123,29 @@ Pedal::~Pedal() { stopTimer(); pool.removeAllJobs (true, 10000); namer.reset(); 
 void Pedal::setPalette (int i, bool agora)
 {
     i = juce::jlimit (0, 7, i);
-    if (i == wanted && ! agora) return;
-    wanted = i;
-    const auto usa = [this, i] (std::shared_ptr<const Paleta> p)
-    {
-        if (i != wanted) return;
-        pal = p; tick = -1;
-        keyLogo = keyKeys = keyEcho = keyStrip = {}; for (auto& k : keyKnob) k = {};
-        render ({ 0, 0, W, H }, [this] (Graphics& g) { sp (g, "pframe", 440, 158); });
-    };
-    if (agora) { usa (massinha->carrega (i)); return; }
+    const bool seis = prop ("knobs", 0) == 2; const int quero = i * 2 + (seis ? 1 : 0);
+    if (quero == wanted && ! agora) return;
+    wanted = quero;
+    const auto usa = [this, quero] (std::shared_ptr<const Paleta> p) { if (quero == wanted) { pal = p; sujar(); } };
+    if (agora) { usa (massinha->carrega (i, seis)); return; }
     juce::Component::SafePointer<Pedal> self (this);
-    pool.addJob ([m = massinha, self, usa, i]() mutable
+    pool.addJob ([m = massinha, self, usa, i, seis]() mutable
     {
-        auto p = m->carrega (i);
+        auto p = m->carrega (i, seis);
         juce::MessageManager::callAsync ([self, usa, p] { if (self != nullptr) usa (p); });
     });
+}
+
+void Pedal::sujar() // refaz tudo no proximo quadro
+{
+    tick = -1; keyLogo = keyKeys = keyEcho = keyStrip = keyTab = keyDrawer = {}; for (auto& k : keyKnob) k = {};
+    if (pal != nullptr) render ({ 0, 0, W, height() }, [] (Graphics&) {});
+}
+void Pedal::setDrawer (bool o)
+{
+    if (o == drawer) return;
+    drawer = o; setProp ("drawer", o ? 1 : 0); sujar();
+    if (onHeight) onHeight();
 }
 
 void Pedal::resized() { if (namer) { const float k = (float) getWidth() / W; namer->setBounds (juce::Rectangle<float> (slotX (naming) - 90, slotY (naming) - 17, 180, 34).transformedBy (juce::AffineTransform::scale (k)).toNearestInt()); } }
@@ -170,7 +153,7 @@ void Pedal::resized() { if (namer) { const float k = (float) getWidth() / W; nam
 void Pedal::paint (Graphics& g)
 {
     g.setImageResamplingQuality (Graphics::highResamplingQuality);
-    g.drawImage (frame, getLocalBounds().toFloat());
+    g.drawImage (frame, 0, 0, getWidth(), getHeight(), 0, 0, W * 2, height() * 2);
 }
 
 void Pedal::sp (Graphics& g, const std::string& n, float x, float y, float a, float sx, float sy) const
@@ -187,14 +170,14 @@ void Pedal::sp (Graphics& g, const std::string& n, float x, float y, float a, fl
 // repinta um pedaco do quadro: primeiro o painel, depois o que vai por cima
 void Pedal::render (juce::Rectangle<int> r, const std::function<void (Graphics&)>& f)
 {
-    r = r.getIntersection ({ 0, 0, W, H });
+    r = r.getIntersection ({ 0, 0, W, height() });
     {
         Graphics g (frame);
         g.reduceClipRegion (r * 2);
-        g.setColour (Colour (0xff22160f)); g.fillRect (r * 2);
+        g.setColour (Colour (0xff0f161c)); g.fillRect (r * 2);
         const juce::Image::BitmapData px (frame, juce::Image::BitmapData::readWrite);
         quadro = { px.getLinePointer (0), px.lineStride, r * 2 }; const juce::ScopedValueSetter<bool> liga (direto, true, false);
-        quadro.cola (pal->painel, 0, 0, W * 2, H * 2, 1);
+        { const auto& p = pal->painel[drawer ? 1 : 0]; quadro.cola (p, 0, 0, (float) p.getWidth(), (float) p.getHeight(), 1); }
         g.addTransform (juce::AffineTransform::scale (2));
         g.setImageResamplingQuality (Graphics::mediumResamplingQuality);
         f (g);
@@ -231,6 +214,7 @@ void Pedal::set (const String& id, float v)
     proc.setParam (id, v);
     for (int i = 0; i < 5; ++i) if (id == GaiaProcessor::knobIds[i]) seen[i] = proc.get (id.toRawUTF8());
     if (id == "stereo") seen[5] = proc.get ("stereo");
+    if (id == "time") seen[6] = proc.get ("time");
 }
 void Pedal::timerCallback() { frameAt (juce::Time::getMillisecondCounterHiRes()); }
 
@@ -238,6 +222,7 @@ void Pedal::frameAt (double ms)
 {
     nowMs = ms;
     if (pal == nullptr) return;
+    setDrawer (prop ("drawer", 0) != 0);
     setPalette (prop ("palette", 2));
     for (int i = 0; i < 5; ++i) s.k[i] = proc.get (GaiaProcessor::knobIds[i]);
     for (int i = 0; i < 3; ++i) s.h[i] = proc.get (GaiaProcessor::headIds[i]) > .5f;
@@ -245,10 +230,10 @@ void Pedal::frameAt (double ms)
     s.rev = proc.get ("reverb") > .5f; s.fast = proc.get ("fast") > .5f; s.sync = proc.get ("sync") > .5f; s.on = proc.get ("echo") > .5f;
 
     // knob mexido por fora (MIDI ou automacao) tambem mostra o valor
-    for (int i = 0; i < 6; ++i)
+    for (int i = 0; i < 7; ++i)
     {
-        const float v = i < 5 ? s.k[i] : (float) s.stereo;
-        if (! first && std::abs (v - seen[i]) > .002f && grabbed.hit != Hit::knob && grabbed.hit != Hit::stereo) show (i + 1, 900);
+        const float v = i < 5 ? s.k[i] : i == 5 ? (float) s.stereo : proc.get ("time");
+        if (! first && std::abs (v - seen[i]) > .002f && grabbed.hit != Hit::knob && grabbed.hit != Hit::stereo && grabbed.hit != Hit::time) show (i + 1, 900);
         seen[i] = v;
     }
     first = false;
@@ -262,6 +247,7 @@ void Pedal::frameAt (double ms)
         swing = swing > .06f ? swing * .72f : 0;
         night += juce::jlimit (-.13f, .13f, (s.on ? 0.0f : 1.0f) - night);
         horn = juce::jmax (juce::jmin (1.0f, std::sqrt (proc.eco.viewLevel.load())), horn * .6f);
+        for (int i = 0; i < 6; ++i) tka[i] = juce::jlimit (0.0f, 1.0f, tka[i] + (held == i + 1 ? .5f : -.25f));
         drawWindow (T);
     }
     const int b = (T >> 2) % 2;
@@ -271,19 +257,23 @@ void Pedal::frameAt (double ms)
         if (old == key) return;
         old = key; render (r, f);
     };
+    const int dots = juce::jlimit (0, 4, prop ("dots", 0)), skin = juce::jlimit (0, 2, prop ("knobs", 0));
     for (int i = 0; i < 6; ++i)
     {
-        const String key = (i < 5 ? String (juce::roundToInt (s.k[i] * 40)) : String (s.stereo)) + (held == i + 1 ? "h" + String (i < 5 ? juce::roundToInt (s.k[i] * 100) : s.stereo) : String());
-        const int x = (int) KX[i];
-        part (keyKnob[i], key, { x - 66, 320, 132, 200 }, [this, i] (Graphics& g) { for (int j = juce::jmax (0, i - 1); j <= juce::jmin (5, i + 1); ++j) drawKnob (g, j); });
+        const String key = String (i < 5 ? juce::roundToInt (s.k[i] * 40) : s.stereo) + "/" + String (skin) + String (dots) + "/" + String (juce::roundToInt (tka[i] * 100))
+                         + (held == i + 1 ? "h" + String (i < 5 ? juce::roundToInt (s.k[i] * 1000) : s.stereo) : String()) + (dots == 3 ? "t" + String (T) : String());
+        part (keyKnob[i], key, { (int) KX[i] - 65, 298, 130, 146 }, [this, i] (Graphics& g) { drawKnob (g, i); });
     }
-    part (keyKeys, String ((int) s.rev) + String ((int) s.fast) + String ((int) s.sync) + String (s.beat), { 305, 520, 306, 48 }, [this] (Graphics& g) { drawKeys (g); });
-    part (keyEcho, String ((int) down) + String ((int) s.on), { 706, 520, 140, 110 }, [this] (Graphics& g) { drawEcho (g); });
+    part (keyKeys, String ((int) s.rev) + String ((int) s.fast) + String ((int) s.sync) + String (s.beat) + "/" + String (t2()) + (held == 7 ? "h" : ""), { 283, 456, 372, 78 }, [this] (Graphics& g) { drawKeys (g); });
+    part (keyEcho, String ((int) down) + String ((int) s.on), { 700, 452, 144, 112 }, [this] (Graphics& g) { drawEcho (g); });
     { const bool z = ! s.on && night > .5f; const int m = z ? 1 : T % 61 < 2 ? 1 : horn > .62f ? 2 : 0;
-      part (keyLogo, String (m) + String (b) + String ((int) z), { 36, 524, 226, 106 }, [this] (Graphics& g) { drawLogo (g); }); }
+      part (keyLogo, String (m) + String (b) + String ((int) z), { 30, 458, 226, 100 }, [this] (Graphics& g) { drawLogo (g); }); }
+    part (keyTab, String ((int) drawer), { 380, drawer ? 706 : 558, 120, 52 }, [this] (Graphics& g) { drawTab (g); });
+    if (! drawer) return;
+    part (keyDrawer, String (prop ("bars", 4)) + "/" + String (pal->index) + String (skin) + String (dots), { 130, 580, 620, 122 }, [this] (Graphics& g) { drawDrawer (g); drawStrip (g); });
     { const auto r = takeRange(); const int pos = proc.takePos.load();
       part (keyStrip, String (proc.rec.end() / 8192) + "," + String (r.getStart()) + "," + String (r.getEnd()) + "," + String (prop ("take", 0)) + "," + String (pos < 0 ? -1 : pos / 4096) + String ((int) proc.rec.enabled.load()),
-            { 276, 562, 366, 62 }, [this] (Graphics& g) { drawStrip (g); }); }
+            { 154, 580, 422, 70 }, [this] (Graphics& g) { drawStrip (g); }); }
 }
 
 static void thread (Graphics& g, float x, float y) { g.setColour (Colour (60, 34, 22).withAlpha (.6f)); g.drawLine (x, 20, x, y, 1.2f); }
@@ -292,18 +282,21 @@ void Pedal::drawWindow (int T)
 {
     const int b = (T >> 2) % 2;
     const double viewP = proc.eco.viewPos.load();
-    render (WIN.expanded (10), [&] (Graphics& g)
+    render (WIN.expanded (22), [&] (Graphics& g)
     {
     const auto todo = quadro.clip; quadro.clip = WIN * 2;
     {
         Graphics::ScopedSaveState janela (g); g.reduceClipRegion (WIN);
         sp (g, "sky");
+        const auto& X = PAL[pal->index];
+        quadro.degrade (30, 205, { { Colour (X.ceu[0]), .92f }, { Colour (X.ceu[1]), .5f }, { Colour (X.ceu[2]), 0.0f } });
         const float sy = 96 - 150 * juce::jlimit (0.0f, 1.0f, night * 1.4f);
         if (sy > -40) { thread (g, 324, sy - 20); sp (g, num ("sun", b), 324, sy); }
         const int span = juce::jlimit (4, 60, (int) std::lround ((viewP - lastP) * 40)); lastP = viewP;
 
         for (int j : { 5, 3, 1, 4, 2, 0 })
         {
+            if (j == 4) quadro.degrade (120, 280, { { Colour (X.ceu[2]), 0.0f }, { Colour (X.ceu[2]), .34f }, { Colour (X.ceu[2]), .42f } }); // nevoa entre os planos
             const auto& m = HILL[j];
             const bool chosen = s.rev || (m.big && s.h[m.i]);
             const float e = chosen ? juce::jmin (1.0f, 1.15f * std::sqrt (peak (m.x, span))) : 0.0f;
@@ -345,11 +338,23 @@ void Pedal::drawWindow (int T)
             }
         }
         const float f = 1 - s.k[3];
+        const float fs = .85f + .35f * f;
+        if (const int key = pal->index * 1000 + juce::roundToInt (f * 200); key != nuvemKey)
+        {
+            nuvemKey = key;
+            for (int k = 0; k < 4; ++k)
+            {
+                const auto& p = (*pal)[num ("c", k)]; if (p.img.isNull()) continue;
+                nuvem[k] = p.img.rescaled (juce::jmax (1, juce::roundToInt (p.w * fs * 2)), juce::jmax (1, juce::roundToInt (p.h * fs * 2)), Graphics::mediumResamplingQuality);
+            }
+        }
         if (f > .04f) // neblina
             for (int w = 0; w < 2; ++w) for (int k = 0; k < 9; ++k)
             {
                 const double q = std::fmod (k * 118 + w * 59 + T * (w ? .8 : -.55), 1062.0);
-                sp (g, num ("c", (k + w) % 4), (float) (q < 0 ? q + 1062 : q) - 90, 250 - (w ? 12.0f : 30.0f) * f + (1 - f) * (w ? 22.0f : 30.0f), 1, .85f + .35f * f);
+                const int c = (k + w) % 4; if (nuvem[c].isNull()) continue;
+                const auto& p = (*pal)[num ("c", c)]; const float x = (float) (q < 0 ? q + 1062 : q) - 90, y = 250 - (w ? 12.0f : 30.0f) * f + (1 - f) * (w ? 22.0f : 30.0f);
+                quadro.cola (nuvem[c], (x + p.dx * fs) * 2, (y + p.dy * fs) * 2, (float) nuvem[c].getWidth(), (float) nuvem[c].getHeight(), 1);
             }
         sp (g, num ("o", juce::roundToInt (horn * 3), b), 10, 2);
         sp (g, "road", 0, -6);
@@ -388,43 +393,105 @@ void Pedal::drawWindow (int T)
     }
     {
         Graphics::ScopedSaveState janela (g); g.reduceClipRegion (WIN);
-        quadro.cola (inner, (float) WIN.getX() * 2, (float) WIN.getY() * 2, (float) inner.getWidth(), (float) inner.getHeight(), 1);
-        drawSign (g, b); drawBoard (g);
+        quadro.cola (vidro, (float) WIN.getX() * 2, (float) WIN.getY() * 2, (float) vidro.getWidth(), (float) vidro.getHeight(), 1);
     }
     quadro.clip = todo;
-    sp (g, "pframe", 440, 158);
+    sp (g, "nwa", 440, 154);
+    const juce::Rectangle<int> placa2 (24, 24, 832, 260); quadro.clip = placa2 * 2; g.reduceClipRegion (placa2);
+    drawSign (g, b); drawBoard (g);
     });
 }
 
 //============================================================================== pecas do painel
+// marcas em volta do knob: 0 so ao mexer, 1 discretas, 2 risco, 3 dancam com o som, 4 nada
+void Pedal::marcas (Graphics& g, int i)
+{
+    const int modo = prop ("dots", 0); if (modo == 4) return;
+    const bool st = i == 5; const float x = KX[i], v = st ? (float) s.stereo / 3 : s.k[i], f = tka[i]; const int n = st ? 4 : 11;
+    const Colour pt (PAL[pal->index].ponteiro);
+    const auto A = [st] (float u) { return (st ? -.6f + 1.2f * u : -.75f + 1.5f * u) * juce::MathConstants<float>::pi; };
+    const auto dot = [&] (float a, float R, float r, Colour c, float al)
+    {
+        if (al <= .01f || r <= 0) return;
+        const float X = x + R * std::sin (a), Y = KY - R * std::cos (a); const auto bola = [&] (float cx, float cy, float q) { g.fillEllipse (cx - q, cy - q, 2 * q, 2 * q); };
+        g.setColour (Colour (12, 20, 28).withAlpha (.5f * al)); bola (X + .7f, Y + 1.2f, r); g.setColour (c.withAlpha (juce::jmin (1.0f, al))); bola (X, Y, r);
+        if (r > 2) { g.setColour (juce::Colours::white.withAlpha (.3f * al)); bola (X - r * .3f, Y - r * .35f, r * .35f); }
+    };
+    if (modo == 2)
+    {
+        const auto linha = [&] (float a, float b, Colour c, float w) { Path p; p.addCentredArc (x, KY, 50, 50, 0, a, b, true); g.setColour (c); g.strokePath (p, juce::PathStrokeType (w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded)); };
+        linha (A (0), A (1), Colour (22, 34, 44).withAlpha (.42f), 2);
+        const float a = st ? A (v) - .13f : A (0), b = st ? A (v) + .13f : A (v);
+        if (b > a + .01f) linha (a, b, pt.withAlpha (.62f + .38f * f), 2 + 1.4f * f);
+        return;
+    }
+    const double viewP = proc.eco.viewPos.load();
+    for (int k = 0; k < n; ++k)
+    {
+        const float u = (float) k / (float) (n - 1), a = A (u); const bool o = st ? k == s.stereo : u <= v + .004f;
+        if (modo == 1) dot (a, 50, o && f > 0 ? 1.6f + .8f * f : 1.6f, o && f > 0 ? pt : Colour (0xff1d2b36), .42f + (o ? .58f * f : 0));
+        else if (modo == 3)
+        {
+            const auto b = (juce::int64) std::floor (viewP * 40) - k * 24; float e = 0;
+            for (int z = 0; z < 5; ++z) if (b - z > 0) e = juce::jmax (e, proc.eco.env[(b - z) & 1023].load (std::memory_order_relaxed));
+            const float w = o ? juce::jmin (1.0f, 1.7f * std::sqrt (e)) : 0;
+            dot (a, 49 + 5.5f * w, 1.4f + 2 * w, o ? pt : Colour (0xff1d2b36), o ? .55f + .45f * juce::jmax (w, f) : .38f);
+        }
+        else { const float q = juce::jlimit (0.0f, 1.0f, f * 1.6f - u * .6f); dot (a, 38 + 13 * q, o ? 2.9f : 2.0f, o ? pt : Colour (0xff22303a), q * (o ? 1.0f : .6f)); }
+    }
+}
 void Pedal::drawKnob (Graphics& g, int i)
 {
-    const float x = KX[i]; const bool st = i == 5; const float v = st ? 0 : roundStep (s.k[i], 40);
-    const float a = st ? -.6f + .4f * (float) s.stereo : -.75f + 1.5f * v, f = a * 5.5f;
-    if (! st) sp (g, "pticks", x, KY);
-    sp (g, num ("r", juce::roundToInt ((f - std::floor (f)) * 5) % 5), x, KY);
-    sp (g, st ? num ("q", s.stereo) : num ("k", i) + num ("a", juce::roundToInt (v * 40)), x, KY);
-    static const char* const names[] = { "input", "mix", "repeats", "tone", "wear", "stereo" };
-    arc (g, names[i], x, KY + 1, 69, false);
-    if (held != i + 1) return;
-    if (st) { const auto& t = GaiaProcessor::stereoNames[s.stereo]; styled (g, { glyphs (fit (t, TS * .96f, 90), t, x, KY + 81) }, TS / 27); }
-    else arc (g, String (juce::roundToInt (s.k[i] * 100)) + "%", x, KY, 82, true);
+    static constexpr int ST[4] = { 4, 15, 25, 36 }; static const char* const names[] = { "input", "mix", "repeats", "tone", "wear", "stereo" };
+    const int f = i == 5 ? ST[s.stereo] : juce::roundToInt (s.k[i] * 40), skin = prop ("knobs", 0);
+    marcas (g, i);
+    const bool seis = skin == 2 && pal->seis != nullptr;
+    sp (g, seis ? num ("s", i) + num ("_", f) : num (skin == 1 ? "u" : "d", f), KX[i], KY);
+    const bool h = held == i + 1;
+    flat (g, ! h ? String (names[i]) : i < 5 ? String (juce::roundToInt (s.k[i] * 100)) + "%" : GaiaProcessor::stereoNames[s.stereo], KX[i], KY + 72, 21, 108, h ? Colour (PAL[pal->index].claro) : CLARO);
+}
+void Pedal::tecla (Graphics& g, const String& t, float x, float y, float k, bool on, float a)
+{
+    sp (g, num ("nk", on ? 1 : 0), x, y, a, k);
+    flat (g, t, x, y + 6 * k + (on ? 1.0f : 0.0f), 18 * k, 68 * k, (on ? Colour (0xff2a160b) : TINTA).withAlpha (a), 0);
 }
 void Pedal::drawKeys (Graphics& g)
 {
-    const struct { String t; bool on; float a; } K[4] = { { "reverb", s.rev, 1 }, { "fast", s.fast && ! s.sync, s.sync ? .5f : 1.0f }, { "sync", s.sync, 1 }, { GaiaProcessor::beatNames[s.beat], s.sync, 1 } };
-    for (int i = 0; i < 4; ++i)
+    tecla (g, "reverb", KEYX[0], KEYY, 1, s.rev); tecla (g, "fast", KEYX[1], KEYY, 1, s.fast && ! s.sync, s.sync ? .5f : 1.0f); tecla (g, "sync", KEYX[2], KEYY, 1, s.sync);
+    tecla (g, s.sync ? GaiaProcessor::beatNames[s.beat] : String (t2()) + " ms", KEYX[3], KEYY, 1, s.sync);
+    if (held != 7 || s.sync) return;
+    const float hz = 1000.0f / (float) t2();
+    g.setColour (Colour (18, 27, 35).withAlpha (.92f)); g.fillRoundedRectangle (KEYX[3] - 36, KEYY - 47, 72, 26, 9);
+    flat (g, String (hz, hz < 10 ? 1 : 0) + " Hz", KEYX[3], KEYY - 28, 17, 68, Colour (PAL[pal->index].claro), 0);
+}
+void Pedal::drawTab (Graphics& g) { tecla (g, drawer ? "close" : "+more", 440, drawer ? 732.0f : 584.0f, 1.1f, false); }
+void Pedal::drawDrawer (Graphics& g)
+{
+    const int skin = prop ("knobs", 0), n = prop ("bars", 4);
+    flat (g, "color", 157, SKY + 6, 17, 60, CLARO); flat (g, "knobs", 441, SKY + 6, 17, 60, CLARO); flat (g, "dots", 616, SKY + 6, 17, 60, CLARO);
+    tecla (g, String (n) + (n > 1 ? " bars" : " bar"), BARX, BARY, 1, false);
+    const auto bola = [&g] (float x, float y, float r, Colour c) { g.setColour (c); g.fillEllipse (x - r, y - r, 2 * r, 2 * r); };
+    const auto anel = [&g] (float x, float r) { g.setColour (CLARO); g.drawEllipse (x - r, SKY - r, 2 * r, 2 * r, 2); };
+    const auto fatia = [&g] (float x, float r, float a, float b, Colour c) { Path p; p.addPieSegment (x - r, SKY - r, 2 * r, 2 * r, a, b, 0); g.setColour (c); g.fillPath (p); };
+    const Colour sombra = Colour (8, 14, 20).withAlpha (.45f); constexpr float pi = juce::MathConstants<float>::pi;
+    for (int i = 0; i < 8; ++i)
     {
-        const Girado gira (direto); Graphics::ScopedSaveState save (g); g.addTransform (juce::AffineTransform::scale (KEYS).translated (KEYX[i], KEYY));
-        if (K[i].a < 1) g.beginTransparencyLayer (K[i].a);
-        sp (g, num ("b", K[i].on ? 1 : 0)); twoTone (g, K[i].t, 0, 0, .8f, 54, K[i].on);
-        if (K[i].a < 1) g.endTransparencyLayer();
+        const float x = 196 + 27.0f * (float) i; bola (x + 1, SKY + 2, 9.5f, sombra); bola (x, SKY, 9.5f, Colour (PAL[i].modulo)); fatia (x, 9.5f, pi * .245f, pi * 1.245f, Colour (PAL[i].ponteiro));
+        if (i == pal->index) anel (x, 12.5f);
     }
+    for (int i = 0; i < 3; ++i)
+    {
+        const float x = 492 + 34.0f * (float) i;
+        if (i < 2) sp (g, i ? "u14" : "d14", x, SKY, 1, .34f);
+        else { bola (x + 1, SKY + 2, 12, sombra); for (int k = 0; k < 6; ++k) fatia (x, 12, (float) k * pi / 3, (float) (k + 1) * pi / 3 + .02f, Colour (SEIS[k])); }
+        if (skin == i) anel (x, 16);
+    }
+    tecla (g, DOTS[juce::jlimit (0, 4, prop ("dots", 0))], 688, SKY, .95f, false);
 }
 void Pedal::drawEcho (Graphics& g)
 {
-    { const Girado gira (direto); Graphics::ScopedSaveState save (g); g.addTransform (juce::AffineTransform::scale (ECHO[2]).translated (ECHO[0], ECHO[1])); sp (g, num ("s", down ? 1 : s.on ? 0 : 2)); }
-    styled (g, { glyphs (fit ("echo", TS * .96f * .62f, 90), "echo", ECHO[0], ECHO[1] + 100 * ECHO[2]) }, TS / 27 * .65f);
+    sp (g, num ("s", down ? 1 : s.on ? 0 : 2), ECHO[0], ECHO[1], 1, ECHO[2]);
+    flat (g, "echo", ECHO[0], ECHO[1] + 57, 18, 90, CLARO);
 }
 void Pedal::drawLogo (Graphics& g)
 {
@@ -442,7 +509,7 @@ void Pedal::drawStrip (Graphics& g)
     const auto r = takeRange(); const double end = (double) proc.rec.end(), span = waveSpan();
     const auto xs = [&] (double t) { return (float) (WX + (t - (end - span)) / span * WW); };
     const Girado gira (direto); g.addTransform (juce::AffineTransform::scale (STRIP[2]).translated (STRIP[0], STRIP[1]));
-    sp (g, "pshort");
+    sp (g, "nst");
     {
         Graphics::ScopedSaveState save (g); g.reduceClipRegion (juce::Rectangle<int> ((int) WX - 2, -28, (int) WW + 4, 56)); g.addTransform (juce::AffineTransform::scale (1, .86f));
         if (! r.isEmpty()) { const float a = xs ((double) r.getStart()), b = xs ((double) r.getEnd()); g.setColour (Colour (255, 240, 200).withAlpha (.16f)); g.fillRoundedRectangle (a, -25, b - a, 50, 6); }
@@ -453,7 +520,7 @@ void Pedal::drawStrip (Graphics& g)
             float e = 0; for (auto q = juce::jmax (oldest, (juce::int64) std::floor (a / Gravador::CH)); q < juce::jmin (newest, (juce::int64) std::ceil ((a + bw) / Gravador::CH)); ++q) e = juce::jmax (e, proc.rec.peak (take, q));
             const double c = a + bw / 2; const float x = xs (c), h = 2 + 21 * juce::jmin (1.0f, std::sqrt (e)); const bool on = c >= (double) r.getStart() && c < (double) r.getEnd();
             const auto bar = [&] (Colour col, float w, float d) { g.setColour (col); g.fillRoundedRectangle (x + d - w / 2, d - h - w / 2, w, 2 * h + w, w / 2); };
-            bar (Colour (20, 8, 4).withAlpha (.55f), 4.4f, 1.6f); bar (on ? hot : mixc (Colour (Q.ceu), Colour (0xff5c3020), .45f), 4, 0);
+            bar (Colour (20, 8, 4).withAlpha (.55f), 4.4f, 1.6f); bar (on ? hot : mixc (Colour (Q.onda), Colour (0xff5c3020), .45f), 4, 0);
             bar (juce::Colours::white.withAlpha (.28f), 1.2f, -.8f);
         }
         if (! r.isEmpty())
@@ -488,7 +555,7 @@ std::map<String, float> Pedal::sound() const { std::map<String, float> m; for (a
 bool Pedal::dirty() const
 {
     auto* p = current(); if (p == nullptr) return false;
-    for (auto& [id, v] : p->v) if (std::abs (proc.get (id.toRawUTF8()) - v) > .001f) return true;
+    for (auto& [id, v] : p->v) if (std::abs (proc.get (id.toRawUTF8()) - v) > (id == "time" ? .6f : .001f)) return true;
     return false;
 }
 void Pedal::loadPreset (int i)
@@ -574,7 +641,7 @@ String Pedal::about (const Presets::Item& p) const
     const auto v = [&] (const char* id) { const auto i = p.v.find (id); return i == p.v.end() ? proc.get (id) : i->second; };
     juce::StringArray h; for (int i = 0; i < 3; ++i) if (v (GaiaProcessor::headIds[i]) > .5f) h.add ("echo " + String (i + 1));
     return (v ("reverb") > .5f ? "reverb" : h.isEmpty() ? "no echo" : h.joinIntoString (" + ")) + ", "
-         + (v ("sync") > .5f ? "sync " + GaiaProcessor::beatNames[(int) v ("beat")] : v ("fast") > .5f ? "fast" : "slow") + ", " + GaiaProcessor::stereoNames[(int) v ("stereo")];
+         + (v ("sync") > .5f ? "sync " + GaiaProcessor::beatNames[(int) v ("beat")] : String (juce::roundToInt (v ("time") / (v ("fast") > .5f ? 2 : 1))) + " ms") + ", " + GaiaProcessor::stereoNames[(int) v ("stereo")];
 }
 void Pedal::drawSign (Graphics& g, int b)
 {
@@ -630,18 +697,23 @@ Pedal::Target Pedal::find (juce::Point<float> p) const
         for (int i = 0; i < 3; ++i) if (in (HILL[i * 2].x, 162, 144, 204)) return { Hit::hill, i };
         return {};
     }
-    for (int i = 0; i < 6; ++i) if (in (KX[i], KY - 5, 120, 170)) return { i < 5 ? Hit::knob : Hit::stereo, i };
-    for (int i = 0; i < 4; ++i) if (in (KEYX[i], 543, 68, 40)) return { Hit::key, i };
+    for (int i = 0; i < 6; ++i) if (in (KX[i], KY + 12, 112, 140)) return { i < 5 ? Hit::knob : Hit::stereo, i };
+    for (int i = 0; i < 4; ++i) if (in (KEYX[i], KEYY, 88, 42)) return { Hit::key, i };
     if (in (ECHO[0], ECHO[1] + 14, 92, 92)) return { Hit::echo };
-    if (in (LOGO[0], LOGO[1], 190, 90)) return { Hit::logo };
-    const auto strip = [&] (float x, float w) { return in (STRIP[0] + (x + w / 2) * STRIP[2], STRIP[1], w * STRIP[2], 52); };
+    if (in (LOGO[0], LOGO[1], 190, 80)) return { Hit::logo };
+    if (in (440, drawer ? 732.0f : 584.0f, 100, 42)) return { Hit::tab };
+    if (! drawer) return {};
+    const auto strip = [&] (float x, float w) { return in (STRIP[0] + (x + w / 2) * STRIP[2], STRIP[1], w * STRIP[2], 54); };
     if (strip (-212, 42)) return { Hit::play }; if (strip (120, 96)) return { Hit::drag }; if (strip (68, 50)) return { Hit::take }; if (strip (WX, WW)) return { Hit::wave };
+    if (in (BARX, BARY, 88, 42)) return { Hit::bars }; if (in (688, SKY, 86, 42)) return { Hit::dots };
+    for (int i = 0; i < 8; ++i) if (in (196 + 27.0f * (float) i, SKY, 27, 40)) return { Hit::color, i };
+    for (int i = 0; i < 3; ++i) if (in (492 + 34.0f * (float) i, SKY, 34, 40)) return { Hit::knobs, i };
     return {};
 }
 void Pedal::mouseMove (const juce::MouseEvent& e)
 {
-    const auto h = find (at (e)).hit;
-    setMouseCursor (h == Hit::none || h == Hit::board ? juce::MouseCursor::NormalCursor : h == Hit::knob || h == Hit::stereo || h == Hit::drag ? juce::MouseCursor::DraggingHandCursor
+    const auto alvo = find (at (e)); const auto h = alvo.hit == Hit::key && alvo.i == 3 && proc.get ("sync") < .5f ? Hit::time : alvo.hit;
+    setMouseCursor (h == Hit::none || h == Hit::board ? juce::MouseCursor::NormalCursor : h == Hit::knob || h == Hit::time || h == Hit::stereo || h == Hit::drag ? juce::MouseCursor::DraggingHandCursor
                     : h == Hit::wave ? juce::MouseCursor::IBeamCursor : juce::MouseCursor::PointingHandCursor);
 }
 void Pedal::mouseDown (const juce::MouseEvent& e)
@@ -667,7 +739,8 @@ void Pedal::mouseDown (const juce::MouseEvent& e)
             if (t.i == 0) flip ("reverb");
             else if (t.i == 1) { const bool sync = proc.get ("sync") > .5f; set ("fast", sync || proc.get ("fast") < .5f ? 1.0f : 0.0f); set ("sync", 0); }
             else if (t.i == 2) flip ("sync");
-            else { if (proc.get ("sync") > .5f) set ("beat", (float) (((int) proc.get ("beat") + 1) % 4)); set ("sync", 1); }
+            else if (proc.get ("sync") > .5f) set ("beat", (float) (((int) proc.get ("beat") + 1) % 4));
+            else { auto* q = proc.state.getParameter ("time"); grabbed.hit = Hit::time; grabValue = q->getValue(); q->beginChangeGesture(); show (7, -1); }
             break;
         case Hit::echo: down = true; flip ("echo"); break;
         case Hit::play:
@@ -680,16 +753,22 @@ void Pedal::mouseDown (const juce::MouseEvent& e)
             break;
         case Hit::wave: waveFrom = waveTime (p.x); sel = {}; break;
         case Hit::logo: menu(); break;
+        case Hit::tab: setDrawer (! drawer); break;
+        case Hit::bars: { const int n = prop ("bars", 4); setProp ("bars", n >= 8 ? 1 : n * 2); sel = {}; break; }
+        case Hit::color: setProp ("palette", t.i); break;
+        case Hit::knobs: setProp ("knobs", t.i); break;
+        case Hit::dots: setProp ("dots", (prop ("dots", 0) + 1) % 5); break;
+        case Hit::time: break;
         case Hit::drag: case Hit::board: case Hit::none: break;
     }
 }
 void Pedal::mouseDrag (const juce::MouseEvent& e)
 {
     const auto d = e.position - last; last = e.position; const float t = d.x - d.y; travelled += t;
-    if (grabbed.hit == Hit::knob)
+    if (grabbed.hit == Hit::knob || grabbed.hit == Hit::time)
     {
         grabValue = juce::jlimit (0.0f, 1.0f, grabValue + t / (e.mods.isShiftDown() ? 900.0f : 220.0f));
-        auto* p = proc.state.getParameter (GaiaProcessor::knobIds[grabbed.i]); if (! juce::approximatelyEqual (p->getValue(), grabValue)) p->setValueNotifyingHost (grabValue);
+        auto* p = proc.state.getParameter (grabbed.hit == Hit::time ? "time" : GaiaProcessor::knobIds[grabbed.i]); if (! juce::approximatelyEqual (p->getValue(), grabValue)) p->setValueNotifyingHost (grabValue);
     }
     else if (grabbed.hit == Hit::stereo) { if (std::abs (travelled) > 8) dragging = true; if (dragging) set ("stereo", (float) juce::jlimit (0, 3, juce::roundToInt (grabValue + travelled / 45))); }
     else if (grabbed.hit == Hit::wave)
@@ -706,12 +785,14 @@ void Pedal::mouseDrag (const juce::MouseEvent& e)
 void Pedal::mouseUp (const juce::MouseEvent&)
 {
     if (grabbed.hit == Hit::knob) { proc.state.getParameter (GaiaProcessor::knobIds[grabbed.i])->endChangeGesture(); show (grabbed.i + 1, 900); }
+    if (grabbed.hit == Hit::time) { proc.state.getParameter ("time")->endChangeGesture(); show (7, 900); }
     if (grabbed.hit == Hit::stereo) { if (! dragging) set ("stereo", (float) (((int) proc.get ("stereo") + 1) % 4)); show (6, 1200); }
     down = false; grabbed = {};
 }
 void Pedal::mouseDoubleClick (const juce::MouseEvent& e)
 {
-    if (const auto t = find (at (e)); t.hit == Hit::knob)
+    if (const auto t = find (at (e)); t.hit == Hit::key && t.i == 3 && proc.get ("sync") < .5f) { set ("time", 228); grabValue = proc.state.getParameter ("time")->getValue(); show (7, 900); }
+    else if (t.hit == Hit::knob)
     {
         auto* p = proc.state.getParameter (GaiaProcessor::knobIds[t.i]); set (GaiaProcessor::knobIds[t.i], grabValue = p->convertFrom0to1 (p->getDefaultValue())); show (t.i + 1, 900);
     }
@@ -736,16 +817,10 @@ juce::File Pedal::writeTake()
 }
 void Pedal::menu()
 {
-    juce::PopupMenu m, color, bars, size;
-    const int now = prop ("palette", 2);
-    for (int i = 0; i < 8; ++i)
-    {
-        juce::Path dot; dot.addEllipse (0, 0, 20, 20); auto d = std::make_unique<juce::DrawablePath>(); d->setPath (dot); d->setFill (Colour (PAL[i].painel));
-        color.addItem (juce::PopupMenu::Item (nomePaleta (i)).setTicked (i == now).setImage (std::move (d)).setAction ([this, i] { setProp ("palette", i); setPalette (i); }));
-    }
+    juce::PopupMenu m, bars, size;
     for (int b : { 1, 2, 4, 8 }) bars.addItem ("Last " + String (b) + (b == 1 ? " bar" : " bars"), true, prop ("bars", 4) == b, [this, b] { setProp ("bars", b); sel = {}; });
     for (int z : { 75, 100, 125, 150 }) size.addItem (String (z) + "%", true, juce::roundToInt (getWidth() * 100.0f / W) == z, [this, z] { if (onZoom) onZoom ((float) z / 100); });
-    m.addSubMenu ("Color", color); m.addSubMenu ("Drag takes the", bars); m.addSubMenu ("Window size", size); m.addSeparator();
+    m.addSubMenu ("Drag takes the", bars); m.addSubMenu ("Window size", size); m.addSeparator();
     const bool on = proc.rec.enabled;
     m.addItem ("Recorder on", true, on, [this, on] { proc.rec.enabled = ! on; setProp ("recorder", ! on); });
     m.addItem ("Open recordings folder", [] { recordings().createDirectory(); recordings().revealToUser(); });
@@ -757,10 +832,17 @@ void Pedal::menu()
 GaiaEditor::GaiaEditor (GaiaProcessor& p) : AudioProcessorEditor (p), pedal (p), proc (p)
 {
     // antes dos limites: eles ja redimensionam e apagariam a largura guardada
-    const int w = juce::jlimit (440, 1760, (int) proc.state.state.getProperty ("width", Pedal::W));
+    const int w = (int) proc.state.state.getProperty ("width", Pedal::W);
     addAndMakeVisible (pedal);
-    pedal.onZoom = [this] (float z) { setSize (juce::roundToInt (Pedal::W * z), juce::roundToInt (Pedal::H * z)); };
-    setResizable (true, true); setResizeLimits (440, 335, 1760, 1340); getConstrainer()->setFixedAspectRatio ((double) Pedal::W / Pedal::H);
-    setSize (w, juce::roundToInt (w * (double) Pedal::H / Pedal::W));
+    pedal.onZoom = [this] (float z) { fit (juce::roundToInt (Pedal::W * z)); };
+    pedal.onHeight = [this] { fit (getWidth()); };
+    setResizable (true, true);
+    fit (w);
+}
+void GaiaEditor::fit (int w)
+{
+    w = juce::jlimit (440, 1760, w); const int h = pedal.height(); auto* c = getConstrainer();
+    c->setFixedAspectRatio ((double) Pedal::W / h); c->setSizeLimits (440, h / 2, 1760, h * 2);
+    setSize (w, juce::roundToInt (w * (double) h / Pedal::W));
 }
 void GaiaEditor::resized() { pedal.setBounds (getLocalBounds()); proc.state.state.setProperty ("width", getWidth(), nullptr); }

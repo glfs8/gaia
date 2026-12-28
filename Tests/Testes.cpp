@@ -102,27 +102,43 @@ int main (int argc, char** argv)
         const auto ev = [&] (float x, float y, float x0, float y0, int c = 1) { const auto t = juce::Time::getCurrentTime();
             return juce::MouseEvent (src, { x, y }, juce::ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, &P, &P, t, { x0, y0 }, t, c, false); };
         const auto clica = [&] (float x, float y) { P.mouseDown (ev (x, y, x, y)); P.mouseUp (ev (x, y, x, y)); anda (1); };
-        checa (P.getWidth() == 880 && P.getHeight() == 670, "janela abre no tamanho certo");
-        const float antes = p.get ("repeats"); clica (376, 430); checa (p.get ("repeats") == antes, "clicar no knob nao muda o valor");
-        P.mouseDown (ev (376, 430, 376, 430)); P.mouseDrag (ev (476, 430, 376, 430)); checa (std::abs (p.get ("repeats") - antes - 100 / 220.0f) < .01f, "arrastar muda", String (p.get ("repeats"), 3)); anda (14); foto ("2-arrastando");
-        P.mouseUp (ev (476, 430, 376, 430)); P.mouseDoubleClick (ev (376, 430, 376, 430, 2)); checa (std::abs (p.get ("repeats") - .4f) < .001f, "dois cliques voltam ao comeco");
-        clica (772, 430); checa (p.get ("stereo") == 1, "stereo passa pro proximo");
-        clica (206, 160); checa (p.get ("echo1") > .5f, "montanha liga a cabeca"); clica (344, 543); checa (p.get ("reverb") > .5f, "reverb"); clica (420, 543); checa (p.get ("fast") > .5f && p.get ("sync") < .5f, "fast desliga sync");
+        checa (P.getWidth() == 880 && P.getHeight() == 610, "janela abre no tamanho certo");
+        const float antes = p.get ("repeats"); clica (374, 362); checa (p.get ("repeats") == antes, "clicar no knob nao muda o valor");
+        P.mouseDown (ev (374, 362, 374, 362)); P.mouseDrag (ev (474, 362, 374, 362)); checa (std::abs (p.get ("repeats") - antes - 100 / 220.0f) < .01f, "arrastar muda", String (p.get ("repeats"), 3)); anda (14); foto ("2-arrastando");
+        P.mouseUp (ev (474, 362, 374, 362)); P.mouseDoubleClick (ev (374, 362, 374, 362, 2)); checa (std::abs (p.get ("repeats") - .4f) < .001f, "dois cliques voltam ao comeco");
+        clica (767, 362); checa (p.get ("stereo") == 1, "stereo passa pro proximo");
+        clica (206, 160); checa (p.get ("echo1") > .5f, "montanha liga a cabeca"); clica (330, 508); checa (p.get ("reverb") > .5f, "reverb"); clica (422, 508); checa (p.get ("fast") > .5f && p.get ("sync") < .5f, "fast desliga sync");
         clica (561, 67); anda (6); foto ("3-quadro-vazio"); clica (143, 116); checa (p.presets->list.size() == 1, "salva preset"); anda (3); foto ("4-nomeando"); clica (143, 230);
-        P.mouseDown (ev (112, 430, 112, 430)); P.mouseDrag (ev (150, 430, 112, 430)); P.mouseUp (ev (150, 430, 112, 430)); clica (341, 116); clica (440, 235); checa (p.presets->list.size() == 2, "salva o segundo"); anda (12); foto ("5-quadro");
+        P.mouseDown (ev (112, 362, 112, 362)); P.mouseDrag (ev (150, 362, 112, 362)); P.mouseUp (ev (150, 362, 112, 362)); clica (341, 116); clica (440, 235); checa (p.presets->list.size() == 2, "salva o segundo"); anda (12); foto ("5-quadro");
         const auto g0 = p.get ("input"); clica (143, 116); checa (p.get ("input") != g0, "carrega preset");
         { Presets outra; checa (outra.list.size() == 2 && outra.list[1].v.at ("input") == g0, "presets no arquivo"); }
         clica (590, 69); checa (p.get ("input") == .35f && p.get ("reverb") < .5f && p.get ("stereo") == 0 && p.get ("echo2") > .5f && p.presets->list.size() == 2, "init zera o som e guarda os presets");
         clica (341, 116); clica (494, 69); checa (p.presets->list.size() == 2, "delete pergunta antes"); clica (494, 69); checa (p.presets->list.size() == 1, "delete");
-        clica (782, 69); anda (6); clica (772, 565); checa (p.get ("echo") < .5f, "echo desliga"); anda (14); foto ("6-noite"); clica (772, 565);
-        P.mouseDown (ev (420, 591, 420, 591)); P.mouseDrag (ev (470, 591, 420, 591)); P.mouseUp (ev (470, 591, 420, 591)); anda (1); foto ("7-trecho");
+        clica (782, 69); anda (6); clica (772, 490); checa (p.get ("echo") < .5f, "echo desliga"); anda (14); foto ("6-noite"); clica (772, 490);
+        // tempo livre
+        p.setParam ("sync", 0); p.setParam ("fast", 0); anda (1);
+        clica (606, 508); checa (p.get ("time") == 228 && p.get ("sync") < .5f, "clicar no tempo nao muda nada");
+        P.mouseDown (ev (606, 508, 606, 508)); P.mouseDrag (ev (666, 508, 606, 508)); anda (2); foto ("8-tempo"); P.mouseUp (ev (666, 508, 606, 508));
+        checa (p.get ("time") == 516, "arrastar muda o tempo", String (p.get ("time")) + " ms"); checa (std::abs (228 * 22 / p.speed() - 516) < .01, "fita na velocidade certa");
+        p.setParam ("fast", 1); checa (std::abs (228 * 22 / p.speed() - 258) < .01, "fast corta pela metade"); p.setParam ("fast", 0);
+        P.mouseDoubleClick (ev (606, 508, 606, 508, 2)); checa (p.get ("time") == 228, "dois cliques voltam pra 228");
+        clica (514, 508); { const float a = p.get ("beat"); clica (606, 508); checa (p.get ("sync") > .5f && p.get ("beat") != a, "com sync, troca a divisao"); } clica (514, 508);
+        // gaveta e skins
+        clica (440, 584); checa (ed.getHeight() == 758 && ed.getWidth() == 880, "gaveta abre a janela", String (ed.getWidth()) + "x" + String (ed.getHeight()));
+        clica (650, 615); checa ((int) p.state.state.getProperty ("bars") == 8, "compassos"); clica (650, 615); clica (650, 615); clica (650, 615); checa ((int) p.state.state.getProperty ("bars") == 4, "compassos dao a volta");
+        for (int k = 1; k < 5; ++k) { clica (688, 680); P.mouseDown (ev (374, 362, 374, 362)); P.mouseDrag (ev (404, 362, 374, 362)); anda (6); foto ("dots-" + String (k)); P.mouseUp (ev (404, 362, 374, 362)); anda (12); } clica (688, 680);
+        clica (526, 680); anda (2); foto ("knobs-1"); clica (560, 680); P.setPalette (2, true); anda (2); foto ("knobs-2"); clica (492, 680); P.setPalette (2, true); anda (1); checa ((int) p.state.state.getProperty ("knobs") == 0 && (int) p.state.state.getProperty ("dots") == 0, "skins voltam ao padrao");
+        P.mouseDown (ev (330, 615, 330, 615)); P.mouseDrag (ev (400, 615, 330, 615)); P.mouseUp (ev (400, 615, 330, 615)); anda (1); foto ("7-trecho");
         const auto w = P.writeTake(); checa (w.existsAsFile() && w.getSize() > 100000, "escreve o WAV", w.getFileName() + " " + String (w.getSize() / 1024) + " KB");
         if (auto rd = std::unique_ptr<juce::AudioFormatReader> (juce::WavAudioFormat().createReaderFor (w.createInputStream().release(), true))) checa (std::abs ((double) (rd->lengthInSamples % 96000)) < 4 || rd->lengthInSamples % 96000 > 95996, "WAV em compassos inteiros", String (rd->lengthInSamples / 48000.0, 3) + " s, " + String (rd->bitsPerSample) + " bits"); else checa (false, "WAV abre");
         w.deleteFile();
         for (int c = 0; c < 8; ++c) { p.state.state.setProperty ("palette", c, nullptr); P.setPalette (c, true); P.frameAt (ms += 83.4); foto ("cor-" + String (c)); }
 
+        { GaiaEditor e2 (p); checa (e2.getHeight() == 758 && e2.getWidth() == 880, "janela reabre com a gaveta"); e2.fit (1320); checa (e2.getWidth() == 1320 && e2.getHeight() == 1137, "tamanho da janela", String (e2.getHeight())); }
+        clica (440, 732); checa (ed.getHeight() == 610, "gaveta fecha"); clica (440, 584);
+        { Presets::file().replaceWithText (R"({"presets":[{"name":"antigo","input":0.5,"fast":1}]})"); Presets v; checa (v.list.size() == 1 && v.list[0].v.at ("time") == 228, "preset antigo ganha 228 ms"); }
         juce::MemoryBlock st; p.setParam ("tone", .33f); p.getStateInformation (st); GaiaProcessor q; q.setStateInformation (st.getData(), (int) st.getSize());
-        checa (std::abs (q.get ("tone") - .33f) < 1e-4 && (int) q.state.state.getProperty ("palette") == 7, "projeto lembra som e cor");
+        checa (std::abs (q.get ("tone") - .33f) < 1e-4 && (int) q.state.state.getProperty ("palette") == 7 && (int) q.state.state.getProperty ("drawer") == 1, "projeto lembra som, cor e gaveta");
     }
     guardado.deleteFile(); if (copia.existsAsFile()) copia.moveFileTo (guardado);
     std::cout << (falhas ? String (falhas) + " falhas" : String ("tudo certo")) << std::endl;

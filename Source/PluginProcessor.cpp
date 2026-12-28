@@ -3,7 +3,7 @@
 
 const char* const GaiaProcessor::knobIds[5] = { "input", "mix", "repeats", "tone", "wear" };
 const char* const GaiaProcessor::headIds[3] = { "echo1", "echo2", "echo3" };
-const juce::StringArray GaiaProcessor::soundIds { "input", "mix", "repeats", "tone", "wear", "stereo", "echo1", "echo2", "echo3", "reverb", "fast", "sync", "beat" };
+const juce::StringArray GaiaProcessor::soundIds { "input", "mix", "repeats", "tone", "wear", "stereo", "echo1", "echo2", "echo3", "reverb", "fast", "sync", "beat", "time" };
 const juce::StringArray GaiaProcessor::stereoNames { "mono", "wide", "ping", "spread" };
 const juce::StringArray GaiaProcessor::beatNames { "1/16", "1/8", "1/8.", "1/4" };
 
@@ -30,6 +30,7 @@ void Presets::load()
             Item i; i.name = e.getProperty ("name", "sound").toString();
             for (auto& id : GaiaProcessor::soundIds)
                 if (e.hasProperty (id)) i.v[id] = (float) e[juce::Identifier (id)];
+            if (i.v.count ("time") == 0) i.v["time"] = 228.0f; // presets de antes do tempo livre
             list.push_back (std::move (i));
         }
 }
@@ -70,6 +71,11 @@ static juce::AudioProcessorValueTreeState::ParameterLayout makeLayout()
     l.add (std::make_unique<AudioParameterBool> (id ("sync"), "Sync", false));
     l.add (std::make_unique<AudioParameterChoice> (id ("beat"), "Beat", GaiaProcessor::beatNames, 1));
     l.add (std::make_unique<AudioParameterBool> (id ("echo"), "Echo", true));
+    // tempo do echo 2 no lento, de 60 a 1200 ms, em curva logaritmica
+    const NormalisableRange<float> ms (60, 1200, [] (float a, float b, float x) { return std::round (a * std::pow (b / a, x)); },
+                                       [] (float a, float b, float v) { return std::log (v / a) / std::log (b / a); }, [] (float a, float b, float v) { return jlimit (a, b, std::round (v)); });
+    l.add (std::make_unique<AudioParameterFloat> (ParameterID { "time", 2 }, "Time", ms, 228.0f, AudioParameterFloatAttributes()
+        .withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v)) + " ms"; }).withValueFromStringFunction ([] (const String& s) { return s.getFloatValue(); })));
     return l;
 }
 
@@ -99,7 +105,7 @@ double GaiaProcessor::speed() const
 {
     if (get ("sync") > .5f) // o echo 2 cai na divisao escolhida
         return juce::jmax (1.5, 22.0 * 228.0 / (60000.0 / bpm.load() * beats[juce::jlimit (0, 3, (int) get ("beat"))]));
-    return get ("fast") > .5f ? 44.0 : 22.0;
+    return 22.0 * 228.0 / get ("time") * (get ("fast") > .5f ? 2 : 1);
 }
 
 void GaiaProcessor::setParam (const juce::String& id, float v)
